@@ -1,0 +1,15 @@
+.env
+.env.*
+!.env.example
+**/node_modules/
+**/dist/
+__pycache__/
+*.py[cod]
+*.db
+*.sqlite
+*.sqlite3
+server.log
+static/uploads/
+nagarloop/server/uploads/
+venv/
+.venv/

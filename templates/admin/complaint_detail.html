@@ -1,0 +1,127 @@
+{% extends 'base.html' %}
+{% block title %}Manage {{ complaint.complaint_code }} – CleanCity{% endblock %}
+{% block admin_content %}
+<div class="row g-4">
+  <div class="col-lg-7">
+    <div class="card border-0 shadow-sm p-4 mb-4">
+      <h4 class="fw-bold text-success mb-3">{{ complaint.complaint_code }}</h4>
+      <p><strong>Reporter:</strong> {{ complaint.reporter.name }} ({{ complaint.reporter.phone }})</p>
+      <p><strong>Registered:</strong> {{ complaint.created_at.strftime('%d %b %Y, %I:%M %p') }} |
+         <strong>Deadline:</strong>
+         {% if complaint.status == 'Resolved' %}
+           <span class="badge bg-success">Resolved</span>
+         {% else %}
+           <span id="adminSlaTimer" class="badge bg-info text-dark" data-due="{{ complaint.effective_due_at.isoformat() }}Z"></span>
+         {% endif %}
+      </p>
+      <p><strong>Ward:</strong> {{ complaint.ward.name }} | <strong>Category:</strong> {{ complaint.category.name }}</p>
+      <p><strong>Upvotes:</strong> {{ complaint.upvote_count }} | <strong>Priority:</strong> {{ complaint.priority }}</p>
+      <p>{{ complaint.description }}</p>
+      {% if complaint.photo_path %}
+        <img src="{{ url_for('static', filename=complaint.photo_path) }}" class="img-fluid rounded border mb-3" alt="Before">
+      {% endif %}
+      <div id="adminDetailMap" class="map-container-sm rounded border"></div>
+    </div>
+  </div>
+  <div class="col-lg-5">
+    {% if complaint.worker_update_status == 'Pending' %}
+    <div class="card border-warning border-2 shadow-sm p-4 mb-4">
+      <h5 class="fw-bold text-warning mb-3">Worker Update Waiting for Approval</h5>
+      <p><strong>Requested status:</strong> {{ complaint.pending_status }}</p>
+      {% if complaint.pending_remarks %}
+      <p><strong>Worker remarks:</strong> {{ complaint.pending_remarks }}</p>
+      {% endif %}
+      {% if complaint.pending_after_photo_path %}
+      <img src="{{ url_for('static', filename=complaint.pending_after_photo_path) }}" class="img-fluid rounded border mb-3" alt="Worker proof">
+      {% endif %}
+      <form method="POST" action="{{ url_for('admin_approve_worker_update', complaint_id=complaint.id) }}">
+        <div class="mb-3">
+          <label class="form-label">Admin remarks</label>
+          <textarea name="admin_remarks" rows="2" class="form-control">{{ complaint.worker_update_admin_remarks or '' }}</textarea>
+        </div>
+        <div class="d-flex gap-2">
+          <button name="decision" value="Approve" type="submit" class="btn btn-success flex-grow-1">Approve</button>
+          <button name="decision" value="Disagree" type="submit" class="btn btn-danger flex-grow-1">Disagree</button>
+        </div>
+      </form>
+    </div>
+    {% endif %}
+    <div class="card border-0 shadow-sm p-4">
+      <h5 class="fw-bold text-success mb-3">Update & Assign</h5>
+      <form method="POST" enctype="multipart/form-data">
+        <div class="mb-3">
+          <label class="form-label">Status</label>
+          <select name="status" class="form-select">
+            {% for s in ['Pending', 'Assigned', 'In Progress', 'Resolved'] %}
+              <option value="{{ s }}" {% if complaint.status == s %}selected{% endif %}>{{ s }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Priority</label>
+          <select name="priority" class="form-select">
+            {% for p in ['Low', 'Normal', 'High', 'Urgent'] %}
+              <option value="{{ p }}" {% if complaint.priority == p %}selected{% endif %}>{{ p }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Set / Reset Resolution Timer (from now)</label>
+          <select name="sla_hours" class="form-select">
+            <option value="">Keep current deadline</option>
+            <option value="24">24 Hours</option>
+            <option value="48">48 Hours</option>
+            <option value="72">72 Hours (3 Days)</option>
+            <option value="120">120 Hours (5 Days)</option>
+          </select>
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Assign Worker</label>
+          <select name="assigned_to" class="form-select">
+            <option value="">Unassigned</option>
+            {% for w in workers %}
+              <option value="{{ w.id }}" {% if complaint.assigned_to == w.id %}selected{% endif %}>{{ w.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Admin Remarks</label>
+          <textarea name="admin_remarks" rows="3" class="form-control">{{ complaint.admin_remarks or '' }}</textarea>
+        </div>
+        <div class="mb-3">
+          <label class="form-label">After Cleanup Photo (JPG/PNG)</label>
+          <input type="file" name="after_photo" accept=".jpg,.jpeg,.png" class="form-control">
+        </div>
+        <button type="submit" class="btn btn-success w-100">Save Changes</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const m = L.map('adminDetailMap').setView([{{ complaint.latitude }}, {{ complaint.longitude }}], 15);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(m);
+  L.marker([{{ complaint.latitude }}, {{ complaint.longitude }}]).addTo(m);
+
+  const timerEl = document.getElementById('adminSlaTimer');
+  if (timerEl) {
+    const due = new Date(timerEl.dataset.due).getTime();
+    function tick() {
+      const diff = due - Date.now();
+      if (diff <= 0) {
+        timerEl.textContent = 'Overdue';
+        timerEl.className = 'badge bg-danger';
+        return;
+      }
+      const h = Math.floor(diff / 3600000);
+      const m = Math.floor((diff % 3600000) / 60000);
+      const s = Math.floor((diff % 60000) / 1000);
+      timerEl.textContent = `${h}h ${m}m ${s}s left`;
+    }
+    tick();
+    setInterval(tick, 1000);
+  }
+</script>
+{% endblock %}

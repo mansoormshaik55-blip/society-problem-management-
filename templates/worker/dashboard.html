@@ -1,0 +1,98 @@
+{% extends 'base.html' %}
+{% block title %}Worker Tasks – CleanCity{% endblock %}
+{% block content %}
+<h3 class="fw-bold text-success mb-4"><i class="bi bi-truck me-2"></i>My Sanitation Tasks</h3>
+
+<h5 class="fw-bold text-danger mb-3">Pending / Active Tasks ({{ pending_tasks|length }})</h5>
+{% if pending_tasks %}
+<div class="row g-3 mb-5">
+  {% for t in pending_tasks %}
+  <div class="col-md-6">
+    <div class="card border-0 shadow-sm h-100">
+      <div class="card-body">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <span class="fw-bold text-success">{{ t.complaint_code }}</span>
+          <div class="d-flex gap-1">
+            <span class="badge {% if t.priority in ['High', 'Urgent'] %}bg-danger{% else %}bg-secondary{% endif %}">{{ t.priority }}</span>
+            <span class="badge bg-warning text-dark">{{ t.status }}</span>
+          </div>
+        </div>
+        <p class="mb-1"><strong>{{ t.ward.name }}</strong> &bull; {{ t.category.name }}</p>
+        <p class="small text-muted mb-1">Registered: {{ t.created_at.strftime('%d %b %Y, %I:%M %p') }}</p>
+        <p class="small mb-2">
+          <strong>Time Left:</strong>
+          <span class="worker-timer badge bg-info text-dark" data-due="{{ t.effective_due_at.isoformat() }}Z"></span>
+        </p>
+        <p class="small text-muted">{{ t.description }}</p>
+        {% if t.worker_update_status == 'Pending' %}
+        <div class="alert alert-warning py-2 small mb-2">
+          Awaiting administrator approval for <strong>{{ t.pending_status }}</strong>.
+        </div>
+        {% endif %}
+        <form method="POST" action="{{ url_for('worker_update_task', complaint_id=t.id) }}" enctype="multipart/form-data" class="vstack gap-2">
+          <select name="status" class="form-select form-select-sm" {% if t.worker_update_status == 'Pending' %}disabled{% endif %}>
+            <option value="In Progress" {% if t.status == 'In Progress' %}selected{% endif %}>In Progress</option>
+            <option value="Resolved">Resolved</option>
+          </select>
+          <input name="remarks" placeholder="Resolution remarks..." class="form-control form-control-sm" {% if t.worker_update_status == 'Pending' %}disabled{% endif %}>
+          <input type="file" name="after_photo" accept=".jpg,.jpeg,.png" class="form-control form-control-sm" {% if t.worker_update_status == 'Pending' %}disabled{% endif %}>
+          <button type="submit" class="btn btn-success btn-sm" {% if t.worker_update_status == 'Pending' %}disabled{% endif %}>
+            {% if t.worker_update_status == 'Pending' %}Waiting for Approval{% else %}Submit for Approval{% endif %}
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="alert alert-info mb-5">No pending tasks assigned to you right now.</div>
+{% endif %}
+
+<h5 class="fw-bold text-success mb-3">Completed Tasks ({{ completed_tasks|length }})</h5>
+{% if completed_tasks %}
+<div class="row g-3">
+  {% for t in completed_tasks %}
+  <div class="col-md-6">
+    <div class="card border-0 shadow-sm h-100 bg-white">
+      <div class="card-body">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <span class="fw-bold text-success">{{ t.complaint_code }}</span>
+          <span class="badge bg-success">Resolved</span>
+        </div>
+        <p class="mb-1"><strong>{{ t.ward.name }}</strong> &bull; {{ t.category.name }}</p>
+        <p class="small text-muted mb-1">Registered: {{ t.created_at.strftime('%d %b %Y, %I:%M %p') }}</p>
+        {% if t.resolved_at %}
+        <p class="small text-muted mb-2">Completed: {{ t.resolved_at.strftime('%d %b %Y, %I:%M %p') }}</p>
+        {% endif %}
+        <p class="small text-muted mb-0">{{ t.description }}</p>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="alert alert-light border">No completed tasks yet.</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+  document.querySelectorAll('.worker-timer').forEach(el => {
+    const due = new Date(el.dataset.due).getTime();
+    function tick() {
+      const diff = due - Date.now();
+      if (diff <= 0) {
+        el.textContent = 'Overdue';
+        el.className = 'worker-timer badge bg-danger';
+        return;
+      }
+      const h = Math.floor(diff / 3600000);
+      const m = Math.floor((diff % 3600000) / 60000);
+      el.textContent = `${h}h ${m}m left`;
+    }
+    tick();
+    setInterval(tick, 60000);
+  });
+</script>
+{% endblock %}

@@ -1,0 +1,73 @@
+{% extends 'base.html' %}
+{% block title %}Waste Awareness – CleanCity{% endblock %}
+{% block content %}
+<h2 class="fw-bold text-success mb-4"><i class="bi bi-info-circle-fill me-2"></i>Waste Segregation & Collection Guide</h2>
+
+<div class="row g-4 mb-4">
+  <div class="col-md-4">
+    <div class="card h-100 border-success shadow-sm">
+      <div class="card-header bg-success text-white fw-bold">Wet Waste (Green Bin)</div>
+      <div class="card-body">
+        <ul class="mb-0">
+          <li>Kitchen & food scraps, vegetable peels</li>
+          <li>Tea leaves, coffee grounds, eggshells</li>
+          <li>Garden leaves and flowers</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="card h-100 border-primary shadow-sm">
+      <div class="card-header bg-primary text-white fw-bold">Dry Waste (Blue Bin)</div>
+      <div class="card-body">
+        <ul class="mb-0">
+          <li>Paper, cardboard, newspapers</li>
+          <li>Clean plastic bottles, metal cans</li>
+          <li>Glassware, packaging wrappers</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="card h-100 border-danger shadow-sm">
+      <div class="card-header bg-danger text-white fw-bold">Hazardous Waste (Red Bin)</div>
+      <div class="card-body">
+        <ul class="mb-0">
+          <li>Sanitary & medical waste</li>
+          <li>Batteries, e-waste, broken bulbs</li>
+          <li>Expired medicines, paint cans</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-md-6">
+    <div class="card border-0 shadow-sm h-100">
+      <div class="card-body">
+        <h5 class="fw-bold text-success"><i class="bi bi-calendar-check me-2"></i>Collection Schedule</h5>
+        <table class="table table-sm mb-0">
+          <tbody>
+            <tr><th>Wet Waste</th><td>Daily: 6:30 AM – 10:30 AM</td></tr>
+            <tr><th>Dry Waste</th><td>Wednesday & Saturday: 7:00 AM – 11:00 AM</td></tr>
+            <tr><th>Bulk / Garden Waste</th><td>Every Sunday (by request)</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-6">
+    <div class="card border-0 shadow-sm h-100">
+      <div class="card-body">
+        <h5 class="fw-bold text-success"><i class="bi bi-telephone-fill me-2"></i>Helpline Numbers</h5>
+        <ul class="list-unstyled mb-0">
+          <li class="mb-2"><strong>BBMP Control Room:</strong> 1533 / 080-22660000</li>
+          <li class="mb-2"><strong>Swachhata Helpline:</strong> 1969</li>
+          <li><strong>Dead Animal Removal:</strong> 080-22221188</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

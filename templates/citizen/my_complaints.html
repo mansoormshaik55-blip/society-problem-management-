@@ -1,0 +1,39 @@
+{% extends 'base.html' %}
+{% block title %}My Complaints – CleanCity{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h3 class="fw-bold text-success mb-0">My Complaints</h3>
+  <a href="{{ url_for('report_garbage') }}" class="btn btn-success">
+    <i class="bi bi-plus-circle me-1"></i>New Report
+  </a>
+</div>
+
+{% if complaints %}
+<div class="row g-3">
+  {% for c in complaints %}
+  <div class="col-md-6">
+    <div class="card border-0 shadow-sm h-100">
+      <div class="card-body">
+        <div class="d-flex justify-content-between align-items-start mb-2">
+          <span class="fw-bold text-success">{{ c.complaint_code }}</span>
+          <span
+            class="badge {% if c.status == 'Resolved' %}bg-success{% elif c.status in ['In Progress', 'Assigned'] %}bg-warning text-dark{% else %}bg-danger{% endif %}">
+            {{ c.status }}
+          </span>
+        </div>
+        <h6 class="fw-semibold">{{ c.category.name }} &bull; {{ c.ward.name }}</h6>
+        <p class="text-muted small mb-2">{{ c.description[:120] }}{% if c.description|length > 120 %}...{% endif %}</p>
+        <div class="d-flex justify-content-between align-items-center small text-muted">
+          <span>{{ c.created_at.strftime('%d %b %Y') }}</span>
+          <a href="{{ url_for('complaint_detail', complaint_id=c.id) }}"
+            class="btn btn-sm btn-outline-success">Track</a>
+        </div>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="alert alert-info">You haven't submitted any complaints yet.</div>
+{% endif %}
+{% endblock %}

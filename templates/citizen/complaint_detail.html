@@ -1,0 +1,144 @@
+{% extends 'base.html' %}
+{% block title %}{{ complaint.complaint_code }} – CleanCity{% endblock %}
+{% block content %}
+<div class="row g-4">
+  <div class="col-lg-8">
+    <div class="card border-0 shadow-sm mb-4">
+      <div class="card-body p-4">
+        <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+          <h3 class="fw-bold text-success mb-0">{{ complaint.complaint_code }}</h3>
+          <div class="d-flex gap-2">
+            <span class="badge {% if complaint.priority == 'High' %}bg-danger{% else %}bg-secondary{% endif %}">
+              {{ complaint.priority }} Priority
+            </span>
+            <span class="badge {% if complaint.status == 'Resolved' %}bg-success{% elif complaint.status in ['In Progress', 'Assigned'] %}bg-warning text-dark{% else %}bg-danger{% endif %}">
+              {{ complaint.status }}
+            </span>
+          </div>
+        </div>
+        <p class="mb-2"><strong>Category:</strong> {{ complaint.category.name }} | <strong>Ward:</strong> {{ complaint.ward.name }}</p>
+        <p class="mb-2"><strong>Reported On:</strong> {{ complaint.created_at.strftime('%d %b %Y, %I:%M %p') }} | <strong>Reported By:</strong> {{ complaint.reporter.name }}</p>
+        <p class="mb-2">
+          <strong>Resolution Timer:</strong>
+          {% if complaint.status == 'Resolved' %}
+            <span class="badge bg-success">Resolved on {{ complaint.resolved_at.strftime('%d %b %Y, %I:%M %p') if complaint.resolved_at else '' }}</span>
+          {% else %}
+            <span id="citizenSlaTimer" class="badge bg-info text-dark" data-due="{{ complaint.effective_due_at.isoformat() }}Z"></span>
+          {% endif %}
+        </p>
+        <p class="mb-3">{{ complaint.description }}</p>
+
+        <div class="mb-3">
+          <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
+            <strong><i class="bi bi-geo-alt-fill text-success me-1"></i>Problem Location ({{ "%.5f"|format(complaint.latitude) }}, {{ "%.5f"|format(complaint.longitude) }})</strong>
+            <a href="https://www.google.com/maps/search/?api=1&query={{ complaint.latitude }},{{ complaint.longitude }}"
+               target="_blank" rel="noopener noreferrer"
+               class="btn btn-sm btn-outline-primary">
+              <i class="bi bi-box-arrow-up-right me-1"></i>Open in Google Maps
+            </a>
+          </div>
+          <div id="complaintLocationMap" class="map-container-sm rounded border"></div>
+        </div>
+
+        {% if complaint.admin_remarks %}
+          <div class="alert alert-light border">
+            <strong>Municipal Remarks:</strong> {{ complaint.admin_remarks }}
+          </div>
+        {% endif %}
+
+        <div class="row g-3 mt-2">
+          {% if complaint.photo_path %}
+          <div class="col-md-6">
+            <div class="small fw-semibold mb-1">Before Photo</div>
+            <img src="{{ url_for('static', filename=complaint.photo_path) }}" class="img-fluid rounded border" alt="Before cleanup">
+          </div>
+          {% endif %}
+          {% if complaint.after_photo_path %}
+          <div class="col-md-6">
+            <div class="small fw-semibold mb-1">After Cleanup Photo</div>
+            <img src="{{ url_for('static', filename=complaint.after_photo_path) }}" class="img-fluid rounded border" alt="After cleanup">
+          </div>
+          {% endif %}
+        </div>
+
+        <div class="mt-4 d-flex flex-wrap gap-2 align-items-center">
+          {% if current_user.is_authenticated %}
+          <form method="POST" action="{{ url_for('toggle_upvote', complaint_id=complaint.id) }}">
+            <button type="submit" class="btn btn-outline-success btn-sm" {% if user_upvoted %}disabled{% endif %}>
+              <i class="bi bi-hand-thumbs-up-fill me-1"></i>
+              Me Too / Upvote ({{ complaint.upvote_count }})
+            </button>
+          </form>
+          {% endif %}
+
+          {% if current_user.is_authenticated and current_user.id == complaint.user_id and complaint.status == 'Resolved' %}
+            <form method="POST" action="{{ url_for('reopen_complaint', complaint_id=complaint.id) }}">
+              <button type="submit" class="btn btn-outline-danger btn-sm">Reopen Complaint</button>
+            </form>
+          {% endif %}
+        </div>
+
+        {% if current_user.is_authenticated and current_user.id == complaint.user_id and complaint.status == 'Resolved' %}
+        <hr>
+        <form method="POST" action="{{ url_for('rate_complaint', complaint_id=complaint.id) }}" class="d-flex align-items-center gap-2">
+          <label class="form-label mb-0 fw-semibold">Rate Cleanup:</label>
+          <select name="rating" class="form-select form-select-sm w-auto" required>
+            {% for r in [5, 4, 3, 2, 1] %}
+              <option value="{{ r }}" {% if complaint.rating == r %}selected{% endif %}>{{ r }} ★</option>
+            {% endfor %}
+          </select>
+          <button type="submit" class="btn btn-success btn-sm">Save Rating</button>
+        </form>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="card border-0 shadow-sm mb-4">
+      <div class="card-body">
+        <h5 class="fw-bold text-success mb-3">Status Timeline</h5>
+        <ul class="list-group list-group-flush">
+          {% for h in complaint.history %}
+          <li class="list-group-item px-0">
+            <div class="fw-semibold">{{ h.status }}</div>
+            <div class="small text-muted">{{ h.timestamp.strftime('%d %b %Y, %I:%M %p') }} &bull; {{ h.actor.name }}</div>
+          </li>
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const detailMap = L.map('complaintLocationMap').setView([{{ complaint.latitude }}, {{ complaint.longitude }}], 15);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '&copy; OpenStreetMap contributors'
+  }).addTo(detailMap);
+  L.marker([{{ complaint.latitude }}, {{ complaint.longitude }}]).addTo(detailMap)
+    .bindPopup({{ complaint.complaint_code|tojson }})
+    .openPopup();
+
+  const citizenTimer = document.getElementById('citizenSlaTimer');
+  if (citizenTimer) {
+    const due = new Date(citizenTimer.dataset.due).getTime();
+    function tick() {
+      const diff = due - Date.now();
+      if (diff <= 0) {
+        citizenTimer.textContent = 'Overdue';
+        citizenTimer.className = 'badge bg-danger';
+        return;
+      }
+      const h = Math.floor(diff / 3600000);
+      const m = Math.floor((diff % 3600000) / 60000);
+      const s = Math.floor((diff % 60000) / 1000);
+      citizenTimer.textContent = `${h}h ${m}m ${s}s remaining`;
+    }
+    tick();
+    setInterval(tick, 1000);
+  }
+</script>
+{% endblock %}

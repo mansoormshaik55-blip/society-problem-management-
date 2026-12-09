@@ -1,0 +1,62 @@
+{% extends 'base.html' %}
+{% block title %}Public Map – CleanCity{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+  <h3 class="fw-bold text-success mb-0"><i class="bi bi-map-fill me-2"></i>Public Waste Map</h3>
+  <div class="d-flex gap-2 small">
+    <span class="badge bg-danger">Pending</span>
+    <span class="badge bg-warning text-dark">Assigned / In Progress</span>
+    <span class="badge bg-success">Resolved</span>
+  </div>
+</div>
+<div id="publicMap" class="map-container rounded shadow-sm border"></div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const map = L.map('publicMap').setView([12.9716, 77.5946], 12);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '&copy; OpenStreetMap contributors'
+  }).addTo(map);
+
+  const complaints = [
+    {% for c in complaints %}
+    {
+      id: {{ c.id }},
+      code: {{ c.complaint_code|tojson }},
+      status: {{ c.status|tojson }},
+      category: {{ c.category.name|tojson }},
+      ward: {{ c.ward.name|tojson }},
+      lat: {{ c.latitude }},
+      lng: {{ c.longitude }},
+      url: {{ url_for('complaint_detail', complaint_id=c.id)|tojson }}
+    },
+    {% endfor %}
+  ];
+
+  function markerColor(status) {
+    if (status === 'Resolved') return '#198754';
+    if (status === 'In Progress' || status === 'Assigned') return '#fd7e14';
+    return '#dc3545';
+  }
+
+  complaints.forEach(c => {
+    const circle = L.circleMarker([c.lat, c.lng], {
+      radius: 9,
+      fillColor: markerColor(c.status),
+      color: '#fff',
+      weight: 2,
+      opacity: 1,
+      fillOpacity: 0.9
+    }).addTo(map);
+
+    circle.bindPopup(`
+      <strong>${c.code}</strong><br>
+      <b>Category:</b> ${c.category}<br>
+      <b>Ward:</b> ${c.ward}<br>
+      <b>Status:</b> ${c.status}<br>
+      <a href="${c.url}" class="btn btn-sm btn-success text-white mt-1">View Details</a>
+    `);
+  });
+</script>
+{% endblock %}

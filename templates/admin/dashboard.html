@@ -1,0 +1,116 @@
+{% extends 'base.html' %}
+{% block title %}Admin Dashboard – CleanCity{% endblock %}
+{% block admin_content %}
+<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+  <h3 class="fw-bold text-success mb-0">Municipal Dashboard</h3>
+  <a href="{{ url_for('admin_export_csv') }}" class="btn btn-outline-success btn-sm">
+    <i class="bi bi-download me-1"></i>Export CSV
+  </a>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-xl">
+    <div class="card border-0 shadow-sm p-3">
+      <div class="small text-muted">Total Complaints</div>
+      <div class="fs-3 fw-bold text-success">{{ total }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-xl">
+    <div class="card border-0 shadow-sm p-3">
+      <div class="small text-muted">Pending</div>
+      <div class="fs-3 fw-bold text-danger">{{ pending }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-xl">
+    <div class="card border-0 shadow-sm p-3">
+      <div class="small text-muted">In Progress</div>
+      <div class="fs-3 fw-bold text-warning">{{ in_progress }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-xl">
+    <div class="card border-0 shadow-sm p-3">
+      <div class="small text-muted">Resolved</div>
+      <div class="fs-3 fw-bold text-primary">{{ resolved }}</div>
+    </div>
+  </div>
+  <div class="col-12 col-xl">
+    <div class="card border-0 shadow-sm p-3">
+      <div class="small text-muted">Avg Resolution</div>
+      <div class="fs-3 fw-bold text-dark">{{ avg_hours }}h</div>
+    </div>
+  </div>
+</div>
+
+{% if pending_approvals %}
+<div class="alert alert-warning shadow-sm mb-4">
+  <h6 class="fw-bold mb-2">Worker Updates Waiting for Approval ({{ pending_approvals|length }})</h6>
+  <div class="d-flex flex-wrap gap-2">
+    {% for c in pending_approvals %}
+      <a href="{{ url_for('admin_complaint_detail', complaint_id=c.id) }}" class="badge bg-warning text-dark text-decoration-none">
+        {{ c.complaint_code }} → {{ c.pending_status }}
+      </a>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+
+{% if overdue_complaints %}
+<div class="alert alert-danger shadow-sm mb-4">
+  <h6 class="fw-bold mb-2"><i class="bi bi-exclamation-triangle-fill me-2"></i>Overdue Alerts ({{ overdue_complaints|length }})</h6>
+  <div class="d-flex flex-wrap gap-2">
+    {% for c in overdue_complaints %}
+      <a href="{{ url_for('admin_complaint_detail', complaint_id=c.id) }}" class="badge bg-danger text-decoration-none">
+        {{ c.complaint_code }} ({{ c.ward.name }})
+      </a>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+
+<div class="row g-4">
+  <div class="col-lg-4">
+    <div class="card border-0 shadow-sm p-3 h-100">
+      <h6 class="fw-bold text-success">Complaints by Ward</h6>
+      <canvas id="wardChart"></canvas>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="card border-0 shadow-sm p-3 h-100">
+      <h6 class="fw-bold text-success">Complaints by Category</h6>
+      <canvas id="catChart"></canvas>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="card border-0 shadow-sm p-3 h-100">
+      <h6 class="fw-bold text-success">Complaints by Month</h6>
+      <canvas id="monthChart"></canvas>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  new Chart(document.getElementById('wardChart'), {
+    type: 'bar',
+    data: {
+      labels: {{ ward_labels|tojson }},
+      datasets: [{ label: 'Complaints', data: {{ ward_counts|tojson }}, backgroundColor: '#198754' }]
+    }
+  });
+  new Chart(document.getElementById('catChart'), {
+    type: 'doughnut',
+    data: {
+      labels: {{ cat_labels|tojson }},
+      datasets: [{ data: {{ cat_counts|tojson }}, backgroundColor: ['#198754','#dc3545','#fd7e14','#0d6efd','#6c757d'] }]
+    }
+  });
+  new Chart(document.getElementById('monthChart'), {
+    type: 'line',
+    data: {
+      labels: {{ month_labels|tojson }},
+      datasets: [{ label: 'Monthly', data: {{ month_counts|tojson }}, borderColor: '#198754', tension: 0.3 }]
+    }
+  });
+</script>
+{% endblock %}

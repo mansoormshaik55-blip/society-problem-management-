@@ -1,0 +1,27 @@
+{% extends 'base.html' %}
+{% block title %}Admin Notifications – CleanCity{% endblock %}
+{% block admin_content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <h3 class="fw-bold text-success mb-0"><i class="bi bi-bell-fill me-2"></i>Approval Notifications</h3>
+  <a href="{{ url_for('admin_approvals') }}" class="btn btn-success btn-sm">Open Approvals</a>
+</div>
+{% if notifications %}
+<div class="list-group shadow-sm">
+  {% for n in notifications %}
+  <div class="list-group-item d-flex justify-content-between align-items-start gap-3 {% if not n.is_read %}border-start border-4 border-warning{% endif %}">
+    <div>
+      {% if 'approval' in n.message.lower() or 'waiting' in n.message.lower() %}
+      <span class="badge bg-warning text-dark mb-1">Task Approval</span>
+      {% else %}
+      <span class="badge bg-secondary mb-1">Notification</span>
+      {% endif %}
+      <div>{{ n.message }}</div>
+    </div>
+    <small class="text-muted text-nowrap">{{ n.created_at.strftime('%d %b %Y, %I:%M %p') }}</small>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="alert alert-info">No notifications yet.</div>
+{% endif %}
+{% endblock %}

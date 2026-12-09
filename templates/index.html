@@ -1,0 +1,74 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="p-5 mb-4 bg-white rounded-3 shadow-sm border-start border-5 border-success">
+  <div class="row align-items-center">
+    <div class="col-lg-8">
+      <h1 class="display-5 fw-bold text-success">CleanCity</h1>
+      <p class="lead text-muted">
+        Report uncollected garbage with geo-tagged photos, track cleanup progress in real time, and help keep Bengaluru clean.
+      </p>
+      <div class="d-flex flex-wrap gap-2 mt-3">
+        {% if current_user.is_authenticated %}
+          <a href="{{ url_for('report_garbage') }}" class="btn btn-success btn-lg">
+            <i class="bi bi-camera-fill me-2"></i>Report Garbage
+          </a>
+        {% else %}
+          <a href="{{ url_for('register') }}" class="btn btn-success btn-lg">Get Started</a>
+        {% endif %}
+        <a href="{{ url_for('public_map') }}" class="btn btn-outline-success btn-lg">
+          <i class="bi bi-geo-alt me-2"></i>View Public Map
+        </a>
+      </div>
+    </div>
+    <div class="col-lg-4 mt-4 mt-lg-0">
+      <div class="row g-3 text-center">
+        <div class="col-4">
+          <div class="p-3 bg-light rounded">
+            <div class="fs-3 fw-bold text-success">{{ total }}</div>
+            <div class="small text-muted">Total</div>
+          </div>
+        </div>
+        <div class="col-4">
+          <div class="p-3 bg-light rounded">
+            <div class="fs-3 fw-bold text-danger">{{ pending }}</div>
+            <div class="small text-muted">Pending</div>
+          </div>
+        </div>
+        <div class="col-4">
+          <div class="p-3 bg-light rounded">
+            <div class="fs-3 fw-bold text-primary">{{ resolved }}</div>
+            <div class="small text-muted">Resolved</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-md-4">
+    <div class="card h-100 border-0 shadow-sm">
+      <div class="card-body">
+        <h5 class="fw-bold text-success"><i class="bi bi-geo-alt-fill me-2"></i>1. Geo-Tagged Reporting</h5>
+        <p class="text-muted mb-0">Snap a photo, auto-detect GPS coordinates, adjust the pin on the map, and submit in seconds.</p>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="card h-100 border-0 shadow-sm">
+      <div class="card-body">
+        <h5 class="fw-bold text-success"><i class="bi bi-clock-history me-2"></i>2. Live Status Timeline</h5>
+        <p class="text-muted mb-0">Track every stage from Pending to Assigned, In Progress, and Resolved with before/after photos.</p>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="card h-100 border-0 shadow-sm">
+      <div class="card-body">
+        <h5 class="fw-bold text-success"><i class="bi bi-hand-thumbs-up-fill me-2"></i>3. Community Upvotes</h5>
+        <p class="text-muted mb-0">Upvote nearby complaints so high-impact areas are automatically flagged as High Priority.</p>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

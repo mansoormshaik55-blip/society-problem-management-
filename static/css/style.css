@@ -1,0 +1,15 @@
+.admin-sidebar {
+  width: 240px;
+  min-height: 100vh;
+  flex-shrink: 0;
+}
+
+.map-container {
+  height: 480px;
+  width: 100%;
+}
+
+.map-container-sm {
+  height: 300px;
+  width: 100%;
+}
